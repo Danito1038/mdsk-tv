@@ -948,16 +948,18 @@ class MdskTvApp {
 
     async loadDemoPlaylist() {
         const demoM3u = `#EXTM3U
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/France_24_logo_%282013%29.svg/512px-France_24_logo_%282013%29.svg.png" group-title="Info & Monde",France 24 Français (HLS)
+#EXTINF:-1 tvg-logo="https://www.france24.com/favicon.ico" group-title="Info & Monde",France 24 Français (HLS)
 https://static.france24.com/live/F24_FR_HI_HLS/live_tv.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/France_24_logo_%282013%29.svg/512px-France_24_logo_%282013%29.svg.png" group-title="Info & Monde",France 24 English (HLS)
+#EXTINF:-1 tvg-logo="https://www.france24.com/favicon.ico" group-title="Info & Monde",France 24 English (HLS)
 https://static.france24.com/live/F24_EN_HI_HLS/live_tv.m3u8
-#EXTINF:-1 group-title="Demo & Tests 4K/HD",Big Buck Bunny (HLS Multi-Qualité)
+#EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/bunny/poster.png" group-title="Demo & Tests HD",Big Buck Bunny (HLS Multi-Qualité)
 https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
-#EXTINF:-1 group-title="Demo & Tests 4K/HD",Tears of Steel (VOD MP4)
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4
-#EXTINF:-1 group-title="VOD Cinéma Démo",Sintel (Film Démo MP4)
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4`;
+#EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/sintel/poster.png" group-title="Demo & Tests HD",Apple BipBop HD (HLS)
+https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8
+#EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/bunny/poster.png" group-title="VOD Cinéma Démo",Big Buck Bunny (Film VOD MP4)
+https://media.w3.org/2010/05/bunny/trailer.mp4
+#EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/sintel/poster.png" group-title="VOD Cinéma Démo",Sintel (Film VOD MP4)
+https://media.w3.org/2010/05/sintel/trailer.mp4`;
 
         try {
             const pl = await this.pm.addUrlOrTextPlaylist({
@@ -965,6 +967,8 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4`;
                 rawText: demoM3u,
                 format: 'm3u'
             });
+            const existing = this.pm.playlists.find((p) => p.name === 'MDSK Démo Gratuite');
+            if (existing) pl.id = existing.id;
             await this.commitNewPlaylist(pl);
         } catch (err) {
             this.toast(err.message, true);
@@ -1112,7 +1116,7 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4`;
         const subText = epg?.current ? epg.current.title : (ch.group || 'Direct');
 
         const logoHtml = ch.logo
-            ? `<img class="ch-logo" src="${escapeAttr(ch.logo)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="ch-logo-fallback" style="display:none">${escapeHtml(ch.name.slice(0, 2).toUpperCase())}</div>`
+            ? `<img class="ch-logo" src="${escapeAttr(ch.logo)}" referrerpolicy="no-referrer" onerror="window.mdskImgFallback(this)"><div class="ch-logo-fallback" style="display:none">${escapeHtml(ch.name.slice(0, 2).toUpperCase())}</div>`
             : `<div class="ch-logo-fallback">${escapeHtml(ch.name.slice(0, 2).toUpperCase())}</div>`;
 
         row.innerHTML = `
@@ -1143,7 +1147,7 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4`;
         card.className = 'poster-card';
         card.tabIndex = 0;
         const imgHtml = item.logo
-            ? `<img src="${escapeAttr(item.logo)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="poster-placeholder" style="display:none"><i class="fa-solid fa-film"></i></div>`
+            ? `<img src="${escapeAttr(item.logo)}" referrerpolicy="no-referrer" onerror="window.mdskImgFallback(this)"><div class="poster-placeholder" style="display:none"><i class="fa-solid fa-film"></i></div>`
             : `<div class="poster-placeholder"><i class="fa-solid fa-film"></i></div>`;
 
         const ratingHtml = item.rating ? `<span class="poster-badge"><i class="fa-solid fa-star"></i> ${escapeHtml(String(item.rating))}</span>` : '';
@@ -1714,5 +1718,17 @@ function formatClock(ms) {
     const d = new Date(ms);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+
+window.mdskImgFallback = (img) => {
+    if (!img) return;
+    const orig = img.getAttribute('src') || '';
+    if (!img.dataset.proxied && window.mdskTv?.hasBackendProxy && /^https?:\/\//i.test(orig)) {
+        img.dataset.proxied = '1';
+        img.src = `/api/stream?url=${encodeURIComponent(orig)}&raw=true`;
+        return;
+    }
+    img.style.display = 'none';
+    if (img.nextElementSibling) img.nextElementSibling.style.display = 'grid';
+};
 
 window.mdskTv = new MdskTvApp();

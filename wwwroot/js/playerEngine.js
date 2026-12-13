@@ -79,6 +79,7 @@ export class PlayerInstance {
             this._retryCount = 0;
             this.onStateChange('playing');
         };
+        this.video.addEventListener('loadeddata', markReady);
         this.video.addEventListener('canplay', markReady);
         this.video.addEventListener('playing', markReady);
         this.video.addEventListener('pause', () => {
@@ -149,7 +150,7 @@ export class PlayerInstance {
         if (lower.includes('.mpd')) return 'dash';
         if (lower.includes('.mp4') || lower.includes('.mkv') || lower.includes('.webm') || lower.includes('.mov') || lower.includes('.m4v')) return 'native';
         if (lower.includes('.aac') || lower.includes('.mp3')) return 'native';
-        if (lower.endsWith('.ts') || lower.includes('.ts?') || /\/live\/.+\/\d+$/.test(lower)) return 'mpegts';
+        if (lower.endsWith('.ts') || lower.includes('.ts?') || /\/\d+(\?.*)?$/.test(lower)) return 'mpegts';
         if (item?.kind === 'movie' || item?.kind === 'series') return 'native';
         return 'hls';
     }
@@ -191,11 +192,11 @@ export class PlayerInstance {
         if (token !== this._playToken) return;
         const profile = BUFFER_PROFILES[this._bufferProfile] || BUFFER_PROFILES.balanced;
 
-        // Avoid sending CORS headers on direct native video unless audio boost is needed
-        if (!this.usingProxy && streamType === 'native') {
-            this.video.removeAttribute('crossorigin');
-        } else {
+        // Only enable CORS mode on <video> when routing through same-origin proxy
+        if (this.usingProxy) {
             this.video.setAttribute('crossorigin', 'anonymous');
+        } else {
+            this.video.removeAttribute('crossorigin');
         }
 
         if (streamType === 'hls' && window.Hls && window.Hls.isSupported()) {
@@ -204,10 +205,9 @@ export class PlayerInstance {
                 enableWorker: true,
                 progressive: true,
                 lowLatencyMode: false,
-                capLevelToPlayerSize: true,
                 startLevel: -1,
                 startFragPrefetch: true,
-                abrEwmaDefaultEstimate: 1200000,
+                abrEwmaDefaultEstimate: 1800000,
                 abrEwmaFastLive: 3,
                 abrEwmaSlowLive: 9,
                 abrBandWidthFactor: 0.85,
@@ -268,6 +268,13 @@ export class PlayerInstance {
                     this.currentItem._forceProxy = true;
                     this.destroyEngine();
                     this._startStream(this.buildStreamUrl(tsUrl, this.currentItem, true), tsUrl, 'mpegts', 0, token);
+                    return;
+                }
+
+                // If stream is actually raw MPEG-TS or direct MP4 misdetected as HLS, fall back to mpegts then native
+                if (data.details === 'manifestParsingError' && !/\.m3u8/i.test(rawUrl)) {
+                    this.destroyEngine();
+                    this._startStream(this.buildStreamUrl(rawUrl, this.currentItem, this.usingProxy), rawUrl, 'mpegts', 0, token);
                     return;
                 }
 

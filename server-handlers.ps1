@@ -307,7 +307,18 @@ function Invoke-MdskClient($client) {
                         return
                     }
                     $bytes = [System.Text.Encoding]::UTF8.GetBytes($manifest)
-                    $ctOut = if ($mediaType) { $mediaType } else { "video/mp2t" }
+                    $ctOut = if ($mediaType -and $mediaType -ne "application/octet-stream") { $mediaType } else {
+                    switch -Regex ($finalUri.AbsolutePath.ToLowerInvariant()) {
+                        '\.ts$' { "video/mp2t" }
+                        '\.mp4$' { "video/mp4" }
+                        '\.png$' { "image/png" }
+                        '\.jpe?g$' { "image/jpeg" }
+                        '\.webp$' { "image/webp" }
+                        '\.svg$' { "image/svg+xml" }
+                        '\.ico$' { "image/x-icon" }
+                        default { "application/octet-stream" }
+                    }
+                }
                     Send-HttpHead $netStream ([int]$resp.StatusCode) $ctOut $bytes.Length @{ "Cache-Control" = "no-store" }
                     $netStream.Write($bytes, 0, $bytes.Length)
                     return
@@ -317,7 +328,18 @@ function Invoke-MdskClient($client) {
                 $cl = if ($resp.Content.Headers.ContentLength -ne $null) { [int64]$resp.Content.Headers.ContentLength } else { -1 }
                 if ($resp.Content.Headers.ContentRange) { $extra["Content-Range"] = $resp.Content.Headers.ContentRange.ToString() }
                 if ($resp.Headers.AcceptRanges) { $extra["Accept-Ranges"] = ($resp.Headers.AcceptRanges -join ", ") }
-                $ctOut = if ($mediaType) { $mediaType } else { "video/mp2t" }
+                $ctOut = if ($mediaType -and $mediaType -ne "application/octet-stream") { $mediaType } else {
+                    switch -Regex ($finalUri.AbsolutePath.ToLowerInvariant()) {
+                        '\.ts$' { "video/mp2t" }
+                        '\.mp4$' { "video/mp4" }
+                        '\.png$' { "image/png" }
+                        '\.jpe?g$' { "image/jpeg" }
+                        '\.webp$' { "image/webp" }
+                        '\.svg$' { "image/svg+xml" }
+                        '\.ico$' { "image/x-icon" }
+                        default { "application/octet-stream" }
+                    }
+                }
 
                 Send-HttpHead $netStream ([int]$resp.StatusCode) $ctOut $cl $extra
                 $upStream = $resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
