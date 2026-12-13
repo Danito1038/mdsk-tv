@@ -1,0 +1,18 @@
+{
+  "name": "MDSK TV — Lecteur IPTV Pro",
+  "short_name": "MDSK TV",
+  "description": "Lecteur IPTV ultra-fluide compatible téléphone, tablette, télévision et ordinateur.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080a0f",
+  "theme_color": "#00e5a3",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

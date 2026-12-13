@@ -1,0 +1,10 @@
+bin/
+obj/
+.dotnet-cli/
+.appdata/
+.localappdata/
+.nuget/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
