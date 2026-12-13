@@ -1,4 +1,4 @@
-$DefaultUA = "VLC/3.0.20 LibVLC/3.0.20"
+﻿$DefaultUA = "VLC/3.0.20 LibVLC/3.0.20"
 $MagUA = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
 
 function Get-ReasonPhrase([int]$code) {
@@ -321,7 +321,10 @@ function Invoke-MdskClient($client) {
 
                 Send-HttpHead $netStream ([int]$resp.StatusCode) $ctOut $cl $extra
                 $upStream = $resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
-                $upStream.CopyTo($netStream, 131072)
+                $buf = New-Object byte[] 32768
+                while (($read = $upStream.Read($buf, 0, $buf.Length)) -gt 0) {
+                    $netStream.Write($buf, 0, $read)
+                }
             } finally {
                 $resp.Dispose()
                 $msg.Dispose()

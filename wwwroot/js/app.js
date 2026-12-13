@@ -563,9 +563,13 @@ class MdskTvApp {
 
         v.addEventListener('timeupdate', () => {
             if (!this.activeChannel || !isFinite(v.duration) || v.duration <= 0) return;
-            this.dom.vodSeekBar.value = String((v.currentTime / v.duration) * 100);
-            this.dom.timeCurrent.textContent = formatTime(v.currentTime);
-            this.dom.timeDuration.textContent = formatTime(v.duration);
+            const sec = Math.floor(v.currentTime);
+            if (sec !== this._lastSec) {
+                this._lastSec = sec;
+                this.dom.vodSeekBar.value = String((v.currentTime / v.duration) * 100);
+                this.dom.timeCurrent.textContent = formatTime(v.currentTime);
+                this.dom.timeDuration.textContent = formatTime(v.duration);
+            }
 
             // Save VOD resume position at most once every 12s without rebuilding DOM
             if (this.activeChannel.kind !== 'live') {
@@ -1101,6 +1105,7 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4`;
         const isActive = this.activeChannel?.id === ch.id;
         const isFav = this.isFavorite(ch.id);
         row.className = `ch-row ${isActive ? 'active' : ''}`;
+        row.dataset.chId = ch.id;
         row.tabIndex = 0;
 
         const epg = this.pm.getNowNext(ch);
@@ -1260,7 +1265,10 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4`;
 
         this.updateOsdFavIcon();
         this.updateEpgNowPanel(item);
-        this.liveVirtual.refresh();
+        this.dom.liveVirtualContainer.querySelectorAll('.ch-row.active').forEach((el) => el.classList.remove('active'));
+        this.dom.liveVirtualContainer.querySelectorAll('.ch-row').forEach((el) => {
+            if (el.dataset.chId === item.id) el.classList.add('active');
+        });
 
         const historyEntry = this.prefs.history.find((h) => h.id === item.id);
         const startTime = !isLive && historyEntry?.progress > 10 ? historyEntry.progress : 0;

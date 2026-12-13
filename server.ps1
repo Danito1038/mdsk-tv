@@ -1,4 +1,4 @@
-param(
+﻿param(
     [int]$Port = 5080
 )
 
@@ -44,7 +44,7 @@ $iss.Variables.Add((New-Object System.Management.Automation.Runspaces.SessionSta
 $iss.Variables.Add((New-Object System.Management.Automation.Runspaces.SessionStateVariableEntry("LanUrl", $lanUrl, $null)))
 $iss.StartupScripts.Add($HandlersFile)
 
-$pool = [runspacefactory]::CreateRunspacePool(2, 24, $iss, $Host)
+$pool = [runspacefactory]::CreateRunspacePool(4, 48, $iss, $Host)
 $pool.Open()
 
 Write-Host "MDSK TV Server prêt sur http://localhost:$Port" -ForegroundColor Green

@@ -5,24 +5,24 @@
 
 const BUFFER_PROFILES = {
     fast: {
-        maxBufferLength: 10,
-        maxMaxBufferLength: 20,
+        maxBufferLength: 14,
+        maxMaxBufferLength: 30,
         liveSyncDurationCount: 2,
-        liveMaxLatencyDurationCount: 5,
-        mpegtsStashSize: 128
+        liveMaxLatencyDurationCount: 6,
+        mpegtsStashSize: 256
     },
     balanced: {
-        maxBufferLength: 35,
-        maxMaxBufferLength: 90,
+        maxBufferLength: 26,
+        maxMaxBufferLength: 60,
         liveSyncDurationCount: 3,
-        liveMaxLatencyDurationCount: 9,
+        liveMaxLatencyDurationCount: 10,
         mpegtsStashSize: 512
     },
     antifreeze: {
-        maxBufferLength: 60,
+        maxBufferLength: 55,
         maxMaxBufferLength: 120,
         liveSyncDurationCount: 5,
-        liveMaxLatencyDurationCount: 15,
+        liveMaxLatencyDurationCount: 16,
         mpegtsStashSize: 1024
     }
 };
@@ -203,22 +203,27 @@ export class PlayerInstance {
             const hls = new window.Hls({
                 enableWorker: true,
                 progressive: true,
-                lowLatencyMode: this._bufferProfile === 'fast',
+                lowLatencyMode: false,
+                capLevelToPlayerSize: true,
+                startLevel: -1,
                 startFragPrefetch: true,
-                abrEwmaDefaultEstimate: 5000000,
+                abrEwmaDefaultEstimate: 1200000,
+                abrEwmaFastLive: 3,
+                abrEwmaSlowLive: 9,
                 abrBandWidthFactor: 0.85,
                 abrBandWidthUpFactor: 0.7,
                 maxBufferLength: profile.maxBufferLength,
                 maxMaxBufferLength: profile.maxMaxBufferLength,
                 maxBufferSize: 80 * 1000 * 1000,
-                maxBufferHole: 0.5,
+                maxBufferHole: 0.8,
+                nudgeOffset: 0.2,
+                nudgeMaxRetry: 10,
                 maxFragLookUpTolerance: 0.25,
                 stretchShortVideoTrack: true,
                 forceKeyFrameOnDiscontinuity: true,
-                nudgeMaxRetry: 8,
                 liveSyncDurationCount: profile.liveSyncDurationCount,
                 liveMaxLatencyDurationCount: profile.liveMaxLatencyDurationCount,
-                backBufferLength: 30,
+                backBufferLength: 25,
                 manifestLoadingTimeOut: 12000,
                 manifestLoadingMaxRetry: 2,
                 fragLoadingTimeOut: 15000,
@@ -277,9 +282,9 @@ export class PlayerInstance {
             }, {
                 enableWorker: true,
                 lazyLoad: false,
-                enableStashBuffer: this._bufferProfile !== 'fast',
+                enableStashBuffer: true,
                 stashInitialSize: profile.mpegtsStashSize,
-                liveBufferLatencyChasing: this._bufferProfile === 'fast',
+                liveBufferLatencyChasing: false,
                 autoCleanupSourceBuffer: true,
                 autoCleanupMaxBackwardDuration: 15,
                 autoCleanupMinBackwardDuration: 8
