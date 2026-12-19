@@ -1,0 +1,42 @@
+name: Build MDSK TV Stores (APK & Play Store AAB)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Sync web assets into Android app
+        run: |
+          rm -rf android/app/src/main/assets/www
+          mkdir -p android/app/src/main/assets/www
+          cp -r wwwroot/* android/app/src/main/assets/www/
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build Android APK & Google Play AAB
+        working-directory: android
+        run: gradle assembleRelease bundleRelease --no-daemon
+
+      - name: Upload APK & Play Store AAB Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MDSK-TV-Android-Release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab

@@ -1,4 +1,4 @@
-﻿$DefaultUA = "VLC/3.0.20 LibVLC/3.0.20"
+$DefaultUA = "VLC/3.0.20 LibVLC/3.0.20"
 $MagUA = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3"
 
 function Get-ReasonPhrase([int]$code) {

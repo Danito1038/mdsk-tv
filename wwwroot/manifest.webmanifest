@@ -1,18 +1,55 @@
 {
+  "id": "/?source=pwa",
   "name": "MDSK TV — Lecteur IPTV Pro",
   "short_name": "MDSK TV",
-  "description": "Lecteur IPTV ultra-fluide compatible téléphone, tablette, télévision et ordinateur.",
+  "description": "Lecteur multimédia IPTV universel ultra-fluide pour Téléphone, Tablette, Smart TV et Ordinateur (M3U, Xtream Codes, Stalker, PLS, XSPF, JSON, XMLTV).",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "background_color": "#080a0f",
   "theme_color": "#00e5a3",
+  "lang": "fr",
+  "categories": ["entertainment", "video"],
   "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "TV en Direct",
+      "short_name": "Live TV",
+      "url": "/#live",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Films VOD",
+      "short_name": "Films",
+      "url": "/#movies",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

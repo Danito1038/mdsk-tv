@@ -8,3 +8,9 @@ obj/
 *.suo
 .DS_Store
 Thumbs.db
+
+android/.gradle/
+android/app/build/
+android/build/
+*.keystore
+*.jks

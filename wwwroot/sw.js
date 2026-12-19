@@ -1,9 +1,14 @@
-const CACHE_NAME = 'mdsk-tv-shell-v3';
+const CACHE_NAME = 'mdsk-tv-shell-v4';
 const SHELL_ASSETS = [
     '/',
     '/index.html',
+    '/privacy.html',
+    '/terms.html',
     '/manifest.webmanifest',
     '/icon.svg',
+    '/icons/icon-192.png',
+    '/icons/icon-512.png',
+    '/icons/icon-maskable-512.png',
     '/css/app.css',
     '/js/app.js',
     '/js/i18n.js',

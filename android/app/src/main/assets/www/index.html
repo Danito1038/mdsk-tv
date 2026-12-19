@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#080a0f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <title>MDSK TV — Lecteur IPTV Pro Ultra-Fluide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/app.css">
+
+    <!-- Multi-Engine Media Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
+</head>
+
+<body>
+    <div class="app-shell" id="app-shell">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-top">
+                <div class="brand" id="btn-toggle-sidebar" title="Réduire / Agrandir le menu">
+                    <div class="brand-mark"><i class="fa-solid fa-play"></i></div>
+                    <div class="brand-name"><span>MDSK</span><em>TV</em></div>
+                </div>
+            </div>
+
+            <nav class="nav-list" id="nav-list">
+                <button class="nav-btn active" data-view="home"><i
+                        class="fa-solid fa-house"></i><span data-i18n="nav_home">Accueil</span></button>
+                <button class="nav-btn" data-view="live"><i class="fa-solid fa-tower-broadcast"></i><span data-i18n="nav_live">TV en
+                        Direct</span><b class="nav-badge" id="badge-live">0</b></button>
+                <button class="nav-btn" data-view="movies"><i class="fa-solid fa-film"></i><span data-i18n="nav_movies">Films VOD</span><b
+                        class="nav-badge" id="badge-movies">0</b></button>
+                <button class="nav-btn" data-view="series"><i class="fa-solid fa-clapperboard"></i><span data-i18n="nav_series">Séries</span><b
+                        class="nav-badge" id="badge-series">0</b></button>
+                <button class="nav-btn" data-view="epg"><i class="fa-solid fa-calendar-days"></i><span data-i18n="nav_epg">Guide TV
+                        (EPG)</span></button>
+                <button class="nav-btn" data-view="multiview"><i
+                        class="fa-solid fa-table-cells-large"></i><span data-i18n="nav_multiview">Multi-Écrans</span></button>
+                <button class="nav-btn" data-view="favorites"><i class="fa-solid fa-heart"></i><span data-i18n="nav_favorites">Favoris</span><b
+                        class="nav-badge" id="badge-fav">0</b></button>
+                <div class="nav-divider"></div>
+                <button class="nav-btn" data-view="playlists"><i
+                        class="fa-solid fa-layer-group"></i><span data-i18n="nav_playlists">Playlists</span><b class="nav-badge"
+                        id="badge-playlists">0</b></button>
+                <button class="nav-btn" data-view="settings"><i
+                        class="fa-solid fa-sliders"></i><span data-i18n="nav_settings">Paramètres</span></button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="proxy-pill" id="proxy-status-pill" title="Serveur Proxy .NET Local">
+                    <span class="dot online"></span>
+                    <span class="label">Proxy .NET Actif</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-area">
+            <!-- TOPBAR -->
+            <header class="topbar">
+                <button class="btn-icon-only mobile-only" id="btn-mobile-drawer" title="Menu"><i
+                        class="fa-solid fa-bars"></i></button>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" id="global-search" data-i18n-placeholder="search_placeholder" placeholder="Rechercher chaîne, film, série... (Ctrl+K)"
+                        autocomplete="off">
+                    <kbd class="kbd-hint">Ctrl+K</kbd>
+                </div>
+
+                <div class="topbar-actions">
+                    <select id="topbar-lang-select" class="select-pill lang-pill" title="Langue / Language">
+                        <option value="fr">FR</option>
+                        <option value="en">EN</option>
+                        <option value="es">ES</option>
+                        <option value="de">DE</option>
+                        <option value="ar">AR</option>
+                    </select>
+                    <button class="btn btn-ghost btn-sm" id="btn-install-pwa" title="Installer l'application">
+                        <i class="fa-solid fa-download"></i><span class="hide-sm" data-i18n="install_app">Installer App</span>
+                    </button>
+                    <a class="btn btn-ghost btn-sm hidden" id="btn-pro-checkout" target="_blank" rel="noopener noreferrer">
+                        <i class="fa-solid fa-crown text-accent"></i><span class="hide-sm" data-i18n="pro_pass">Pass Pro</span>
+                    </a>
+                    <button class="btn btn-ghost btn-sm" id="btn-toggle-tv-mode"
+                        title="Mode Télévision / Télécommande (10-foot UI)">
+                        <i class="fa-solid fa-tv"></i><span class="hide-sm" data-i18n="tv_mode">Mode TV</span>
+                    </button>
+                    <select id="active-playlist-filter" class="select-pill hide-sm" title="Filtrer par playlist">
+                        <option value="all">Toutes les playlists</option>
+                    </select>
+                    <button class="btn btn-primary" id="btn-open-add-modal">
+                        <i class="fa-solid fa-plus"></i><span class="hide-sm" data-i18n="add_playlist">Ajouter Playlist</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- VIEWPORT -->
+            <main class="viewport" id="viewport">
+
+                <!-- VIEW: HOME -->
+                <section class="view active" id="view-home">
+                    <div class="hero-card" id="home-hero">
+                        <div class="hero-content">
+                            <span class="hero-tag"><i class="fa-solid fa-bolt"></i> <span data-i18n="hero_tag">MOTEUR ULTRA-FLUIDE 60 FPS</span></span>
+                            <h1><span data-i18n="hero_title_pre">Bienvenue sur</span> <span>MDSK TV</span></h1>
+                            <p data-i18n="hero_desc">Lecteur IPTV professionnel universel compatible Téléphone, Tablette, TV et Ordinateur : M3U/M3U8, Xtream Codes, Stalker/MAG, PLS, XSPF, JSON, TXT et XMLTV.</p>
+                            <div class="hero-actions">
+                                <button class="btn btn-primary btn-lg" id="btn-hero-add"><i
+                                        class="fa-solid fa-plus-circle"></i> <span data-i18n="hero_import">Importer une Playlist</span></button>
+                                <button class="btn btn-ghost btn-lg" id="btn-load-demo"><i
+                                        class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="hero_demo">Charger Playlist Démo
+                                    Gratuite</span></button>
+                            </div>
+                        </div>
+                        <div class="hero-stats">
+                            <div class="stat-box"><strong id="stat-playlists">0</strong><span data-i18n="stat_playlists">Playlists</span></div>
+                            <div class="stat-box"><strong id="stat-live">0</strong><span data-i18n="stat_live">Chaînes Live</span></div>
+                            <div class="stat-box"><strong id="stat-vod">0</strong><span data-i18n="stat_vod">Films &amp; Séries</span></div>
+                            <div class="stat-box"><strong id="stat-epg">0</strong><span data-i18n="stat_epg">Programmes EPG</span></div>
+                        </div>
+                    </div>
+
+                    <div class="home-section" id="home-continue-section" hidden>
+                        <div class="section-head">
+                            <h2><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="continue_watching">Reprendre la lecture</span></h2>
+                            <button class="btn-link" id="btn-clear-history" data-i18n="clear">Effacer</button>
+                        </div>
+                        <div class="horizontal-cards" id="home-continue-list"></div>
+                    </div>
+
+                    <div class="home-section" id="home-fav-section" hidden>
+                        <div class="section-head">
+                            <h2><i class="fa-solid fa-heart text-accent"></i> <span data-i18n="quick_favs">Vos Favoris Rapides</span></h2>
+                            <button class="btn-link" data-jump="favorites" data-i18n="see_all">Tout voir</button>
+                        </div>
+                        <div class="horizontal-cards" id="home-fav-list"></div>
+                    </div>
+
+                    <div class="home-section">
+                        <div class="section-head">
+                            <h2><i class="fa-solid fa-check-double"></i> <span data-i18n="supported_formats">Formats supportés nativement</span></h2>
+                        </div>
+                        <div class="formats-grid">
+                            <div class="format-chip"><b>M3U / M3U8</b><span>URL, Fichier local, Texte brut,
+                                    Catchup</span></div>
+                            <div class="format-chip"><b>Xtream Codes</b><span>Live TV, VOD, Séries, EPG auto</span>
+                            </div>
+                            <div class="format-chip"><b>Stalker / MAG</b><span>Portail URL + Adresse MAC</span></div>
+                            <div class="format-chip"><b>PLS / XSPF</b><span>Playlists audio/vidéo standard</span></div>
+                            <div class="format-chip"><b>JSON / TXT</b><span>iptv-org JSON, CSV, listes d'URLs</span>
+                            </div>
+                            <div class="format-chip"><b>XMLTV (.xml/.gz)</b><span>Guide TV complet Now &amp; Next</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="adsense-home-slot" class="adsense-slot hidden"></div>
+                </section>
+
+                <!-- VIEW: LIVE TV (PRO 3-PANE LAYOUT) -->
+                <section class="view" id="view-live">
+                    <div class="live-layout">
+                        <!-- Column 1: Categories -->
+                        <aside class="pane pane-cats">
+                            <div class="pane-header">
+                                <h3 data-i18n="categories">Catégories</h3>
+                                <input type="search" id="live-cat-search" class="mini-input" data-i18n-placeholder="filter_placeholder" placeholder="Filtrer...">
+                            </div>
+                            <div class="scroll-list" id="live-categories-list"></div>
+                        </aside>
+
+                        <!-- Column 2: Virtualized Channel List -->
+                        <section class="pane pane-channels">
+                            <div class="pane-header">
+                                <h3 id="live-selected-cat-title" data-i18n="all_channels">Toutes les chaînes</h3>
+                                <span class="count-pill" id="live-filtered-count">0</span>
+                            </div>
+                            <div class="virtual-container" id="live-channels-virtual"></div>
+                        </section>
+
+                        <!-- Column 3: Player & Now/Next EPG -->
+                        <section class="pane pane-player">
+                            <div class="player-stage" id="main-player-stage">
+                                <video id="main-video" playsinline webkit-playsinline preload="auto"></video>
+                                <div class="touch-feedback hidden" id="touch-feedback"></div>
+
+                                <!-- Player Placeholder -->
+                                <div class="player-idle" id="player-idle">
+                                    <div class="idle-ring"><i class="fa-solid fa-tv"></i></div>
+                                    <h3 data-i18n="select_channel">Sélectionnez une chaîne</h3>
+                                    <p data-i18n="zap_hint">Zapping instantané avec flèches ↑ ↓ · Double-clic pour plein écran</p>
+                                </div>
+
+                                <!-- Loading Spinner (Initial connect only, no buffering text) -->
+                                <div class="player-loader hidden" id="player-loader">
+                                    <div class="spinner"></div>
+                                </div>
+
+                                <!-- Error Overlay -->
+                                <div class="player-error hidden" id="player-error">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                    <p id="player-error-msg">Flux indisponible</p>
+                                    <div class="error-btns">
+                                        <button class="btn btn-primary btn-sm" id="btn-retry-stream"><i
+                                                class="fa-solid fa-rotate-right"></i> Réessayer</button>
+                                        <button class="btn btn-ghost btn-sm" id="btn-toggle-proxy-retry"><i
+                                                class="fa-solid fa-shield-halved"></i> Basculer Proxy</button>
+                                    </div>
+                                </div>
+
+                                <!-- Stats Overlay -->
+                                <div class="stats-overlay hidden" id="stats-overlay">
+                                    <div><span>Moteur</span><b id="st-engine">-</b></div>
+                                    <div><span>Résolution</span><b id="st-res">-</b></div>
+                                    <div><span>Bitrate</span><b id="st-bitrate">-</b></div>
+                                    <div><span>Buffer</span><b id="st-buffer">-</b></div>
+                                    <div><span>Images perdues</span><b id="st-dropped">-</b></div>
+                                </div>
+
+                                <!-- OSD Controls -->
+                                <div class="player-osd" id="player-osd">
+                                    <div class="osd-top">
+                                        <div class="osd-channel">
+                                            <img id="osd-logo" src="" alt="" hidden>
+                                            <div>
+                                                <div class="osd-title" id="osd-title">MDSK TV</div>
+                                                <div class="osd-sub" id="osd-sub">Prêt</div>
+                                            </div>
+                                        </div>
+                                        <div class="osd-top-actions">
+                                            <button class="osd-btn" id="btn-osd-fav" title="Ajouter aux favoris"><i
+                                                    class="fa-regular fa-heart"></i></button>
+                                            <button class="osd-btn" id="btn-osd-stats" title="Statistiques flux (S)"><i
+                                                    class="fa-solid fa-chart-simple"></i></button>
+                                            <button class="osd-btn" id="btn-osd-snap" title="Capture d'écran"><i
+                                                    class="fa-solid fa-camera"></i></button>
+                                            <button class="osd-btn" id="btn-osd-pip" title="Picture-in-Picture (P)"><i
+                                                    class="fa-solid fa-clone"></i></button>
+                                        </div>
+                                    </div>
+
+                                    <div class="osd-bottom">
+                                        <div class="vod-seek-row hidden" id="vod-seek-row">
+                                            <span id="time-current">00:00</span>
+                                            <input type="range" id="vod-seek-bar" min="0" max="100" value="0"
+                                                step="0.1">
+                                            <span id="time-duration">00:00</span>
+                                        </div>
+
+                                        <div class="osd-controls-row">
+                                            <div class="osd-left">
+                                                <button class="osd-btn" id="btn-prev-ch"
+                                                    title="Chaîne précédente (↑)"><i
+                                                        class="fa-solid fa-backward-step"></i></button>
+                                                <button class="osd-btn osd-play" id="btn-play-pause"
+                                                    title="Lecture / Pause (Espace)"><i
+                                                        class="fa-solid fa-play"></i></button>
+                                                <button class="osd-btn" id="btn-next-ch" title="Chaîne suivante (↓)"><i
+                                                        class="fa-solid fa-forward-step"></i></button>
+
+                                                <div class="volume-wrap">
+                                                    <button class="osd-btn" id="btn-mute" title="Muet (M)"><i
+                                                            class="fa-solid fa-volume-high"></i></button>
+                                                    <input type="range" id="volume-slider" min="0" max="100"
+                                                        value="100">
+                                                </div>
+                                                <span class="live-badge" id="osd-live-badge"><i
+                                                        class="fa-solid fa-circle"></i> <span data-i18n="live_badge">DIRECT</span></span>
+                                            </div>
+
+                                            <div class="osd-right">
+                                                <select class="osd-select" id="select-quality" title="Qualité vidéo"
+                                                    hidden></select>
+                                                <select class="osd-select" id="select-audio" title="Piste audio"
+                                                    hidden></select>
+                                                <select class="osd-select" id="select-subtitle" title="Sous-titres"
+                                                    hidden></select>
+                                                <select class="osd-select" id="select-speed" title="Vitesse" hidden>
+                                                    <option value="1">1x</option>
+                                                    <option value="1.25">1.25x</option>
+                                                    <option value="1.5">1.5x</option>
+                                                    <option value="2">2x</option>
+                                                    <option value="0.75">0.75x</option>
+                                                </select>
+                                                <button class="osd-btn" id="btn-aspect" title="Format d'image"><i
+                                                        class="fa-solid fa-expand"></i></button>
+                                                <button class="osd-btn" id="btn-boost" title="Boost Audio 150%"><i
+                                                        class="fa-solid fa-ear-listen"></i></button>
+                                                <button class="osd-btn" id="btn-fullscreen" title="Plein écran (F)"><i
+                                                        class="fa-solid fa-maximize"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Now Playing EPG Info Panel -->
+                            <div class="epg-now-panel" id="epg-now-panel">
+                                <div class="epg-now-header">
+                                    <div>
+                                        <span class="epg-label" data-i18n="epg_now">EN COURS</span>
+                                        <h4 id="epg-now-title" data-i18n="epg_no_info">Aucune information EPG</h4>
+                                        <p id="epg-now-desc" data-i18n="epg_hint">Ajoutez une source XMLTV ou une playlist Xtream pour
+                                            afficher le programme TV.</p>
+                                    </div>
+                                    <div class="epg-time-meta" id="epg-now-time">--:--</div>
+                                </div>
+                                <div class="epg-progress-track">
+                                    <div class="epg-progress-fill" id="epg-now-bar" style="width:0%"></div>
+                                </div>
+                                <div class="epg-next-row">
+                                    <span data-i18n="epg_next">À SUIVRE :</span>
+                                    <strong id="epg-next-title">—</strong>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+
+                <!-- VIEW: MOVIES VOD -->
+                <section class="view" id="view-movies">
+                    <div class="vod-toolbar">
+                        <div class="vod-cats-strip" id="movies-cats-strip"></div>
+                        <span class="count-pill" id="movies-count">0 films</span>
+                    </div>
+                    <div class="virtual-container virtual-grid-scroll" id="movies-virtual-grid"></div>
+                </section>
+
+                <!-- VIEW: SERIES -->
+                <section class="view" id="view-series">
+                    <div class="vod-toolbar">
+                        <div class="vod-cats-strip" id="series-cats-strip"></div>
+                        <span class="count-pill" id="series-count">0 séries</span>
+                    </div>
+                    <div class="virtual-container virtual-grid-scroll" id="series-virtual-grid"></div>
+                </section>
+
+                <!-- VIEW: EPG GUIDE -->
+                <section class="view" id="view-epg">
+                    <div class="section-head">
+                        <div>
+                            <h2><i class="fa-solid fa-calendar-days"></i> <span data-i18n="epg_title">Guide TV Interactif (EPG)</span></h2>
+                            <p class="muted" data-i18n="epg_subtitle">Programmes en cours et à venir pour vos chaînes configurées.</p>
+                        </div>
+                        <div class="row-actions">
+                            <button class="btn btn-ghost" id="btn-refresh-epg"><i class="fa-solid fa-rotate"></i>
+                                <span data-i18n="epg_refresh">Actualiser XMLTV</span></button>
+                            <button class="btn btn-primary" id="btn-add-epg-modal"><i class="fa-solid fa-plus"></i>
+                                <span data-i18n="epg_add">Ajouter source XMLTV</span></button>
+                        </div>
+                    </div>
+                    <div class="virtual-container epg-guide-list" id="epg-guide-virtual"></div>
+                </section>
+
+                <!-- VIEW: MULTI-VIEW (UP TO 4 SIMULTANEOUS STREAMS) -->
+                <section class="view" id="view-multiview">
+                    <div class="section-head">
+                        <div>
+                            <h2><i class="fa-solid fa-table-cells-large"></i> <span data-i18n="mv_title">Mode Multi-Écrans</span></h2>
+                            <p class="muted" data-i18n="mv_subtitle">Regardez jusqu'à 4 flux en direct simultanément. Cliquez sur un écran pour
+                                choisir sa chaîne ou activer le son.</p>
+                        </div>
+                        <div class="row-actions">
+                            <button class="btn btn-ghost btn-sm" data-mv-layout="2" data-i18n="mv_2">2 Écrans</button>
+                            <button class="btn btn-primary btn-sm" data-mv-layout="4" data-i18n="mv_4">4 Écrans (2×2)</button>
+                            <button class="btn btn-danger btn-sm" id="btn-mv-stop-all"><i class="fa-solid fa-stop"></i>
+                                <span data-i18n="mv_stop_all">Tout arrêter</span></button>
+                        </div>
+                    </div>
+                    <div class="multiview-grid cols-2" id="multiview-grid"></div>
+                </section>
+
+                <!-- VIEW: FAVORITES -->
+                <section class="view" id="view-favorites">
+                    <div class="section-head">
+                        <h2><i class="fa-solid fa-heart text-accent"></i> <span data-i18n="fav_title">Chaînes &amp; VOD Favoris</span></h2>
+                        <span class="count-pill" id="fav-total-count">0</span>
+                    </div>
+                    <div class="virtual-container virtual-grid-scroll" id="favorites-virtual-grid"></div>
+                </section>
+
+                <!-- VIEW: PLAYLISTS MANAGER -->
+                <section class="view" id="view-playlists">
+                    <div class="section-head">
+                        <div>
+                            <h2><i class="fa-solid fa-layer-group"></i> <span data-i18n="pl_title">Gestionnaire de Playlists</span></h2>
+                            <p class="muted" data-i18n="pl_subtitle">Importez, actualisez, exportez ou combinez plusieurs playlists de tout
+                                format.</p>
+                        </div>
+                        <div class="row-actions">
+                            <button class="btn btn-ghost" id="btn-export-backup"><i class="fa-solid fa-download"></i>
+                                <span data-i18n="pl_export">Exporter Sauvegarde</span></button>
+                            <label class="btn btn-ghost">
+                                <i class="fa-solid fa-upload"></i> <span data-i18n="pl_import">Importer Sauvegarde</span>
+                                <input type="file" id="input-import-backup" accept=".json" hidden>
+                            </label>
+                            <button class="btn btn-primary" id="btn-playlists-add"><i class="fa-solid fa-plus"></i>
+                                <span data-i18n="pl_new">Nouvelle Playlist</span></button>
+                        </div>
+                    </div>
+                    <div class="playlists-grid" id="playlists-cards"></div>
+                </section>
+
+                <!-- VIEW: SETTINGS -->
+                <section class="view" id="view-settings">
+                    <div class="section-head">
+                        <h2><i class="fa-solid fa-sliders"></i> <span data-i18n="set_title">Paramètres Pro</span></h2>
+                    </div>
+                    <div class="settings-grid">
+                        <div class="setting-card">
+                            <h3 data-i18n="set_lang_card">Langue &amp; Application Multi-Appareils</h3>
+                            <label class="field">
+                                <span data-i18n="set_lang_label">Langue de l'interface</span>
+                                <select id="set-language">
+                                    <option value="fr">Français</option>
+                                    <option value="en">English</option>
+                                    <option value="es">Español</option>
+                                    <option value="de">Deutsch</option>
+                                    <option value="ar">العربية</option>
+                                </select>
+                            </label>
+                            <button class="btn btn-primary" id="btn-install-pwa-settings"><i class="fa-solid fa-mobile-screen"></i> <span data-i18n="set_install_btn">Installer MDSK TV sur cet appareil</span></button>
+                            <p class="muted" style="font-size:0.82rem" data-i18n="set_wifi_desc">Ouvrez MDSK TV sur votre Téléphone, Tablette ou Smart TV connecté au même Wi-Fi :</p>
+                            <div class="lan-url-box" id="lan-url-box">http://localhost:5080</div>
+                            <p class="muted" style="font-size:0.8rem" data-i18n="set_pwa_hint">Sur iPhone/iPad/Android, utilisez « Ajouter à l'écran d'accueil » ou le bouton Installer ci-dessus.</p>
+                            <div class="row-actions" style="font-size:0.82rem;margin-top:4px">
+                                <a href="/privacy.html" target="_blank" style="color:var(--accent)">Confidentialité</a>
+                                <span>·</span>
+                                <a href="/terms.html" target="_blank" style="color:var(--accent)">Conditions</a>
+                            </div>
+                        </div>
+                        <div class="setting-card">
+                            <h3 data-i18n="set_engine">Moteur de Streaming &amp; Proxy</h3>
+                            <label class="field">
+                                <span data-i18n="set_proxy_mode">Mode Proxy (Anti-CORS &amp; HLS Rewriter)</span>
+                                <select id="set-proxy-mode">
+                                    <option value="auto">Automatique (Recommandé — Proxy HTTP/HTTPS + fallback)</option>
+                                    <option value="always">Toujours via Proxy local</option>
+                                    <option value="direct">Direct navigateur uniquement</option>
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span data-i18n="set_buffer">Profil de Buffer (Fluidité vs Latence)</span>
+                                <select id="set-buffer-profile">
+                                    <option value="fast">Ultra-Rapide (Zapping instantané, faible latence)</option>
+                                    <option value="balanced">Équilibré (Recommandé)</option>
+                                    <option value="antifreeze">Anti-Coupure (Buffer large pour connexions lentes)
+                                    </option>
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span data-i18n="set_ua">User-Agent par défaut</span>
+                                <input type="text" id="set-user-agent" placeholder="VLC/3.0.20 LibVLC/3.0.20">
+                            </label>
+                        </div>
+
+                        <div class="setting-card">
+                            <h3 data-i18n="set_parental_card">Contrôle Parental &amp; Apparence</h3>
+                            <label class="field">
+                                <span data-i18n="set_pin">Code PIN Parental (masque catégories +18 / Adult)</span>
+                                <input type="password" id="set-parental-pin" maxlength="8"
+                                    placeholder="Laisser vide pour désactiver">
+                            </label>
+                            <label class="field">
+                                <span data-i18n="set_accent">Couleur d'accentuation</span>
+                                <div class="accent-swatches" id="accent-swatches">
+                                    <button type="button" class="swatch active" data-color="#00e5a3"
+                                        style="background:#00e5a3"></button>
+                                    <button type="button" class="swatch" data-color="#38bdf8"
+                                        style="background:#38bdf8"></button>
+                                    <button type="button" class="swatch" data-color="#a855f7"
+                                        style="background:#a855f7"></button>
+                                    <button type="button" class="swatch" data-color="#f59e0b"
+                                        style="background:#f59e0b"></button>
+                                    <button type="button" class="swatch" data-color="#ef4444"
+                                        style="background:#ef4444"></button>
+                                </div>
+                            </label>
+                            <button class="btn btn-primary" id="btn-save-settings"><i class="fa-solid fa-check"></i>
+                                <span data-i18n="set_save">Enregistrer les paramètres</span></button>
+                        </div>
+
+                        <div class="setting-card">
+                            <h3>Monétisation Réelle (AdSense / Stripe)</h3>
+                            <p class="muted" style="font-size:0.82rem">Connectez vos propres comptes Google AdSense ou Stripe/PayPal pour percevoir de vrais revenus versés sur votre compte bancaire lorsqu'un utilisateur utilise votre app hébergée.</p>
+                            <label class="field">
+                                <span>Google AdSense Publisher ID</span>
+                                <input type="text" id="set-adsense-pub" placeholder="ca-pub-xxxxxxxxxxxxxxxx">
+                            </label>
+                            <label class="field">
+                                <span>Google AdSense Slot ID (Bannière Accueil)</span>
+                                <input type="text" id="set-adsense-slot" placeholder="1234567890">
+                            </label>
+                            <label class="field">
+                                <span>Tag Vidéo VAST (Optionnel — Pré-roll réel)</span>
+                                <input type="url" id="set-vast-tag" placeholder="https://...">
+                            </label>
+                            <label class="field">
+                                <span>Lien Paiement / Abonnement (Stripe, LemonSqueezy, PayPal)</span>
+                                <input type="url" id="set-checkout-url" placeholder="https://buy.stripe.com/...">
+                            </label>
+                            <button class="btn btn-primary" id="btn-save-monetization"><i class="fa-solid fa-sack-dollar"></i> Activer la monétisation</button>
+                        </div>
+
+                        <div class="setting-card">
+                            <h3>Raccourcis Clavier &amp; Télécommande TV</h3>
+                            <ul class="shortcuts-list">
+                                <li><kbd>↑</kbd> / <kbd>↓</kbd> <span>Chaîne précédente / suivante</span></li>
+                                <li><kbd>Espace</kbd> / <kbd>OK</kbd> <span>Lecture / Pause</span></li>
+                                <li><kbd>F</kbd> <span>Plein écran</span></li>
+                                <li><kbd>M</kbd> <span>Muet / Son</span></li>
+                                <li><kbd>P</kbd> <span>Picture-in-Picture</span></li>
+                                <li><kbd>S</kbd> <span>Afficher stats flux (FPS/Bitrate)</span></li>
+                                <li><kbd>Ctrl+K</kbd> <span>Recherche globale instantanée</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+
+        <!-- MINI PLAYER DOCK (WHEN BROWSING AWAY FROM LIVE) -->
+        <div class="mini-dock hidden" id="mini-dock">
+            <div class="mini-dock-info" id="mini-dock-info">
+                <span class="mini-pulse"></span>
+                <span id="mini-dock-title">Lecture en cours</span>
+            </div>
+            <div class="mini-dock-actions">
+                <button id="btn-mini-expand" title="Retour au lecteur"><i
+                        class="fa-solid fa-up-right-and-down-left-from-center"></i></button>
+                <button id="btn-mini-stop" title="Arrêter"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+
+        <!-- MOBILE BOTTOM NAV (PHONES) -->
+        <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
+            <button class="mb-btn active" data-view="home"><i
+                    class="fa-solid fa-house"></i><span data-i18n="mb_home">Accueil</span></button>
+            <button class="mb-btn" data-view="live"><i
+                    class="fa-solid fa-tower-broadcast"></i><span data-i18n="mb_live">Direct</span></button>
+            <button class="mb-btn" data-view="movies"><i class="fa-solid fa-film"></i><span data-i18n="mb_movies">Films</span></button>
+            <button class="mb-btn" data-view="series"><i
+                    class="fa-solid fa-clapperboard"></i><span data-i18n="mb_series">Séries</span></button>
+            <button class="mb-btn" data-view="playlists"><i
+                    class="fa-solid fa-layer-group"></i><span data-i18n="mb_playlists">Playlists</span></button>
+        </nav>
+
+    </div>
+
+    <!-- MODAL: ADD ANY PLAYLIST / STREAM / EPG -->
+    <div class="modal-backdrop hidden" id="modal-add-playlist">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3><i class="fa-solid fa-plus-circle text-accent"></i> Ajouter une source IPTV</h3>
+                <button class="modal-close" data-close-modal="modal-add-playlist"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-tabs" id="add-modal-tabs">
+                <button class="tab-btn active" data-tab="universal">M3U / PLS / XSPF / JSON / TXT</button>
+                <button class="tab-btn" data-tab="xtream">Xtream Codes</button>
+                <button class="tab-btn" data-tab="stalker">Stalker / MAG</button>
+                <button class="tab-btn" data-tab="direct">Flux Direct</button>
+                <button class="tab-btn" data-tab="epg">Guide EPG (XMLTV)</button>
+            </div>
+
+            <div class="modal-body">
+                <!-- TAB 1: UNIVERSAL FILE / URL / PASTE -->
+                <form class="tab-pane active" id="tab-universal">
+                    <div class="form-row">
+                        <label class="field">
+                            <span>Nom de la playlist</span>
+                            <input type="text" id="uni-name" placeholder="Ex: Ma Playlist TV HD">
+                        </label>
+                        <label class="field">
+                            <span>Format</span>
+                            <select id="uni-format">
+                                <option value="auto">Détection Automatique (Recommandé)</option>
+                                <option value="m3u">M3U / M3U8 / M3U Plus</option>
+                                <option value="pls">PLS (.pls)</option>
+                                <option value="xspf">XSPF (.xspf XML)</option>
+                                <option value="json">JSON IPTV</option>
+                                <option value="txt">TXT / CSV / Liste d'URLs</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <label class="field">
+                        <span>URL de la playlist (ou lien get.php Xtream)</span>
+                        <input type="url" id="uni-url" placeholder="https://exemple.com/playlist.m3u8">
+                    </label>
+
+                    <div class="drop-zone" id="uni-drop-zone">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p>Glissez-déposez un fichier ici (<code>.m3u</code>, <code>.m3u8</code>, <code>.pls</code>,
+                            <code>.xspf</code>, <code>.json</code>, <code>.txt</code>) ou <label
+                                class="link-label">parcourir<input type="file" id="uni-file"
+                                    accept=".m3u,.m3u8,.pls,.xspf,.json,.txt,.csv" hidden></label></p>
+                        <span id="uni-file-name" class="muted"></span>
+                    </div>
+
+                    <label class="field">
+                        <span>Ou collez le contenu brut directement</span>
+                        <textarea id="uni-raw" rows="4"
+                            placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;...&quot; group-title=&quot;Sport&quot;,Ma Chaîne&#10;http://..."></textarea>
+                    </label>
+
+                    <details class="advanced-box">
+                        <summary>Options avancées (User-Agent, Referer)</summary>
+                        <div class="form-row">
+                            <label class="field">
+                                <span>User-Agent personnalisé</span>
+                                <input type="text" id="uni-ua" placeholder="VLC/3.0.20 LibVLC/3.0.20">
+                            </label>
+                            <label class="field">
+                                <span>Referer HTTP</span>
+                                <input type="text" id="uni-ref" placeholder="https://exemple.com/">
+                            </label>
+                        </div>
+                    </details>
+
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-bolt"></i> Importer &amp;
+                            Parser</button>
+                    </div>
+                </form>
+
+                <!-- TAB 2: XTREAM CODES -->
+                <form class="tab-pane" id="tab-xtream">
+                    <label class="field">
+                        <span>Nom du compte</span>
+                        <input type="text" id="xt-name" placeholder="Mon Abonnement Xtream">
+                    </label>
+                    <label class="field">
+                        <span>URL du serveur</span>
+                        <input type="url" id="xt-server" placeholder="http://serveur-iptv.com:8080" required>
+                    </label>
+                    <div class="form-row">
+                        <label class="field">
+                            <span>Nom d'utilisateur</span>
+                            <input type="text" id="xt-user" required>
+                        </label>
+                        <label class="field">
+                            <span>Mot de passe</span>
+                            <input type="password" id="xt-pass" required>
+                        </label>
+                    </div>
+                    <label class="field">
+                        <span>User-Agent (optionnel)</span>
+                        <input type="text" id="xt-ua" placeholder="IPTVSmartersPro">
+                    </label>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plug"></i> Connecter Xtream
+                            Codes</button>
+                    </div>
+                </form>
+
+                <!-- TAB 3: STALKER / MAG -->
+                <form class="tab-pane" id="tab-stalker">
+                    <label class="field">
+                        <span>Nom du portail</span>
+                        <input type="text" id="stk-name" placeholder="Mon Portail MAG">
+                    </label>
+                    <label class="field">
+                        <span>URL du portail Stalker / Ministra</span>
+                        <input type="url" id="stk-url" placeholder="http://portail.exemple.com/c/" required>
+                    </label>
+                    <label class="field">
+                        <span>Adresse MAC</span>
+                        <input type="text" id="stk-mac" placeholder="00:1A:79:XX:XX:XX" required>
+                    </label>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-satellite-dish"></i>
+                            Connecter Portail Stalker</button>
+                    </div>
+                </form>
+
+                <!-- TAB 4: SINGLE DIRECT STREAM -->
+                <form class="tab-pane" id="tab-direct">
+                    <label class="field">
+                        <span>Titre du flux</span>
+                        <input type="text" id="dir-name" placeholder="Chaîne Directe HD">
+                    </label>
+                    <label class="field">
+                        <span>URL du flux (.m3u8, .ts, .mp4, .mkv, .mpd, .aac)</span>
+                        <input type="url" id="dir-url" placeholder="https://exemple.com/live/stream.m3u8" required>
+                    </label>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-play"></i> Lire
+                            immédiatement</button>
+                    </div>
+                </form>
+
+                <!-- TAB 5: XMLTV EPG -->
+                <form class="tab-pane" id="tab-epg">
+                    <label class="field">
+                        <span>URL du guide XMLTV (.xml ou .xml.gz)</span>
+                        <input type="url" id="epg-url-input" placeholder="https://exemple.com/epg.xml.gz">
+                    </label>
+                    <div class="drop-zone">
+                        <i class="fa-solid fa-file-code"></i>
+                        <p>Ou importez un fichier local <code>.xml</code> : <label class="link-label">choisir un
+                                fichier<input type="file" id="epg-file-input" accept=".xml" hidden></label></p>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-calendar-check"></i> Charger
+                            le Guide EPG</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SERIES DETAILS & EPISODES -->
+    <div class="modal-backdrop hidden" id="modal-series">
+        <div class="modal-card modal-lg">
+            <div class="modal-head">
+                <h3 id="series-modal-title">Série</h3>
+                <button class="modal-close" data-close-modal="modal-series"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="series-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: CHANNEL PICKER FOR MULTI-VIEW -->
+    <div class="modal-backdrop hidden" id="modal-mv-picker">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3>Choisir une chaîne pour l'écran</h3>
+                <button class="modal-close" data-close-modal="modal-mv-picker"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="search" id="mv-picker-search" class="mini-input full-width"
+                    placeholder="Rechercher une chaîne...">
+                <div class="mv-picker-list" id="mv-picker-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-stack" id="toast-stack"></div>
+
+    <script type="module" src="/js/app.js"></script>
+</body>
+
+</html>
