@@ -135,7 +135,10 @@ function Invoke-FetchText([string]$url, [string]$ua, [string]$ref) {
         if ([Uri]::TryCreate($ref, [UriKind]::Absolute, [ref]$refUri)) { $msg.Headers.Referrer = $refUri }
     }
 
-    $resp = $HttpClient.SendAsync($msg, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+    $cts = [System.Threading.CancellationTokenSource]::new(25000)
+    try {
+        $resp = $HttpClient.SendAsync($msg, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cts.Token).GetAwaiter().GetResult()
+    } finally { $cts.Dispose() }
     $finalUrl = if ($resp.RequestMessage -and $resp.RequestMessage.RequestUri) { $resp.RequestMessage.RequestUri.ToString() } else { $url }
     $ct = if ($resp.Content.Headers.ContentType) { $resp.Content.Headers.ContentType.MediaType } else { "text/plain" }
     $rawStream = $resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
@@ -286,7 +289,10 @@ function Invoke-MdskClient($client) {
                 [void]$msg.Headers.TryAddWithoutValidation("Range", $req.Headers["range"])
             }
 
-            $resp = $HttpClient.SendAsync($msg, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+            $cts = [System.Threading.CancellationTokenSource]::new(25000)
+    try {
+        $resp = $HttpClient.SendAsync($msg, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cts.Token).GetAwaiter().GetResult()
+    } finally { $cts.Dispose() }
             try {
                 $finalUri = if ($resp.RequestMessage -and $resp.RequestMessage.RequestUri) { $resp.RequestMessage.RequestUri } else { $uri }
                 $mediaType = if ($resp.Content.Headers.ContentType) { $resp.Content.Headers.ContentType.MediaType } else { "" }

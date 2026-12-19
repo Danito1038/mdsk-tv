@@ -948,14 +948,14 @@ class MdskTvApp {
 
     async loadDemoPlaylist() {
         const demoM3u = `#EXTM3U
-#EXTINF:-1 tvg-logo="https://www.france24.com/favicon.ico" group-title="Info & Monde",France 24 Français (HLS)
-https://static.france24.com/live/F24_FR_HI_HLS/live_tv.m3u8
-#EXTINF:-1 tvg-logo="https://www.france24.com/favicon.ico" group-title="Info & Monde",France 24 English (HLS)
-https://static.france24.com/live/F24_EN_HI_HLS/live_tv.m3u8
-#EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/bunny/poster.png" group-title="Demo & Tests HD",Big Buck Bunny (HLS Multi-Qualité)
+#EXTINF:-1 tvg-logo="https://www.dw.com/favicon.ico" group-title="Info & Monde (Live)",DW English (TV Direct HLS)
+https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8
+#EXTINF:-1 tvg-logo="https://www.dw.com/favicon.ico" group-title="Info & Monde (Live)",DW Español (TV Direct HLS)
+https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8
+#EXTINF:-1 tvg-logo="https://www.dw.com/favicon.ico" group-title="Info & Monde (Live)",DW Arabic (TV Direct HLS)
+https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/index.m3u8
+#EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/bunny/poster.png" group-title="Demo & Tests HD",Big Buck Bunny 1080p (HLS)
 https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
-#EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/sintel/poster.png" group-title="Demo & Tests HD",Apple BipBop HD (HLS)
-https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8
 #EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/bunny/poster.png" group-title="VOD Cinéma Démo",Big Buck Bunny (Film VOD MP4)
 https://media.w3.org/2010/05/bunny/trailer.mp4
 #EXTINF:-1 tvg-logo="https://media.w3.org/2010/05/sintel/poster.png" group-title="VOD Cinéma Démo",Sintel (Film VOD MP4)

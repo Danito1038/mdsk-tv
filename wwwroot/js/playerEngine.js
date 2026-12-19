@@ -50,6 +50,7 @@ export class PlayerInstance {
         this.hasBackendProxy = options.hasBackendProxy !== false;
         this._resolveStalker = options.resolveStalker || null;
         this._playToken = 0;
+        this._activeStreamToken = 0;
 
         this._audioCtx = null;
         this._gainNode = null;
@@ -88,7 +89,8 @@ export class PlayerInstance {
         this.video.addEventListener('ended', () => this.onStateChange('ended'));
         this.video.addEventListener('error', () => {
             const err = this.video.error;
-            if (err && this.currentItem) {
+            // Ignore spurious error events fired when destroyEngine() clears src/calls load()
+            if (err && this.currentItem && this._activeStreamToken === this._playToken && (this.hls || this.mpegts || this.dash || this.video.getAttribute('src'))) {
                 this._handlePlaybackFailure(`Erreur média (${err.code})`);
             }
         });
@@ -130,7 +132,9 @@ export class PlayerInstance {
             this.usingProxy = false;
             return rawUrl;
         }
-        const needsCustomHeaders = Boolean(item?.userAgent || item?.referer || item?._forceProxy);
+        const isPlainHttp = /^http:\/\//i.test(rawUrl);
+        const isTypicalIptv = /\.ts(\?|$)|\/\d+(\?|$)|:\d{4,5}\//i.test(rawUrl);
+        const needsCustomHeaders = Boolean(item?.userAgent || item?.referer || item?._forceProxy || isPlainHttp || isTypicalIptv);
         const shouldProxy = forceProxy ||
             this._proxyMode === 'always' ||
             (this._proxyMode === 'auto' && needsCustomHeaders);
@@ -190,6 +194,7 @@ export class PlayerInstance {
 
     _startStream(playUrl, rawUrl, streamType, startTime, token) {
         if (token !== this._playToken) return;
+        this._activeStreamToken = token;
         const profile = BUFFER_PROFILES[this._bufferProfile] || BUFFER_PROFILES.balanced;
 
         // Only enable CORS mode on <video> when routing through same-origin proxy
@@ -203,7 +208,7 @@ export class PlayerInstance {
             this.engineName = this.usingProxy ? 'HLS.js (Proxy)' : 'HLS.js (Direct)';
             const hls = new window.Hls({
                 enableWorker: true,
-                progressive: true,
+                progressive: false,
                 lowLatencyMode: false,
                 startLevel: -1,
                 startFragPrefetch: true,
@@ -247,19 +252,23 @@ export class PlayerInstance {
             hls.on(window.Hls.Events.SUBTITLE_TRACKS_UPDATED, () => this._emitTracks());
 
             hls.on(window.Hls.Events.ERROR, (_, data) => {
-                if (token !== this._playToken || !data.fatal) return;
+                if (token !== this._playToken) return;
 
-                if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-                    hls.recoverMediaError();
-                    return;
-                }
-
-                // Instant CORS/Network fallback from Direct -> Proxy without delay
-                if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && !this.usingProxy && this._proxyMode !== 'direct') {
+                // Instant CORS/Network fallback from Direct -> Proxy on first status-0 block (even if non-fatal)
+                const isCorsOrZero = data.type === window.Hls.ErrorTypes.NETWORK_ERROR &&
+                    (!data.response || data.response.code === 0);
+                if (!this.usingProxy && this.hasBackendProxy && this._proxyMode !== 'direct' && (isCorsOrZero || data.fatal)) {
                     this.currentItem._forceProxy = true;
                     const proxiedUrl = this.buildStreamUrl(rawUrl, this.currentItem, true);
                     this.destroyEngine();
                     this._startStream(proxiedUrl, rawUrl, 'hls', this.video.currentTime || startTime, token);
+                    return;
+                }
+
+                if (!data.fatal) return;
+
+                if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+                    hls.recoverMediaError();
                     return;
                 }
 
@@ -303,11 +312,17 @@ export class PlayerInstance {
 
             player.on(window.mpegts.Events.ERROR, (errType, errDetail) => {
                 if (token !== this._playToken) return;
-                if (!this.usingProxy && this._proxyMode !== 'direct') {
+                if (!this.usingProxy && this.hasBackendProxy && this._proxyMode !== 'direct') {
                     this.currentItem._forceProxy = true;
                     const proxiedUrl = this.buildStreamUrl(rawUrl, this.currentItem, true);
                     this.destroyEngine();
                     this._startStream(proxiedUrl, rawUrl, 'mpegts', 0, token);
+                    return;
+                }
+                if (!this.currentItem._triedHlsFallback) {
+                    this.currentItem._triedHlsFallback = true;
+                    this.destroyEngine();
+                    this._startStream(this.buildStreamUrl(rawUrl, this.currentItem, this.usingProxy), rawUrl, 'hls', 0, token);
                     return;
                 }
                 this._handlePlaybackFailure(`MPEG-TS: ${errType} ${errDetail}`);

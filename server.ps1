@@ -1,4 +1,4 @@
-param(
+﻿param(
     [int]$Port = 5080
 )
 
@@ -20,7 +20,7 @@ $handler.MaxAutomaticRedirections = 10
 $handler.AutomaticDecompression = [System.Net.DecompressionMethods]::GZip -bor [System.Net.DecompressionMethods]::Deflate
 
 $httpClient = New-Object System.Net.Http.HttpClient($handler)
-$httpClient.Timeout = [TimeSpan]::FromSeconds(45)
+$httpClient.Timeout = [System.Threading.Timeout]::InfiniteTimeSpan
 
 $lanIp = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
     Where-Object {
